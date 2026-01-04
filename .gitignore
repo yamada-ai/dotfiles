@@ -1,0 +1,16 @@
+# age暗号化鍵（絶対にコミットしない！）
+key.txt
+
+# chezmoi設定ファイル（recipient情報が含まれるため除外）
+.chezmoi.toml.yaml
+.chezmoi.yaml.tmpl
+
+# macOS
+.DS_Store
+
+# エディタ
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
