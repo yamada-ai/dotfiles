@@ -28,6 +28,7 @@
 - `.tool-versions` - asdfバージョン管理
 - `.config/sheldon/plugins.toml` - sheldonプラグイン定義
 - `.config/starship.toml` - Starshipプロンプト設定
+- `.config/yazi/` - yazi設定（キーバインド・オープナー・プラグイン）
 - `secrets/env.zsh` - 秘密情報（暗号化）
 
 ## CLI ツール環境
@@ -41,6 +42,28 @@
 | [eza](https://github.com/eza-community/eza) | モダンな ls | `ls` / `ll` / `la` / `lt` |
 | [fd](https://github.com/sharkdp/fd) | 高速ファイル検索 | `fd パターン` |
 | [zoxide](https://github.com/ajeetdsouza/zoxide) | 履歴ベースのスマート cd | `cd`（上書き） |
+
+### yazi キーバインド
+
+| キー | 機能 |
+|------|------|
+| `Alt+P` | ファイル名で fuzzy 検索（fd + fzf）→ yazi 内でカーソル移動 |
+| `Alt+F` | ファイル内容で検索（ripgrep + fzf） |
+| `Enter` | bat でフルスクリーン表示（`q` で yazi に戻る） |
+| `q` | yazi 終了（終了時に cd を引き継ぐ） |
+
+### yazi プラグイン（新規マシンでの手動インストールが必要）
+
+`ya pkg install` は `package.toml` を読んで `fr.yazi` を自動インストールする。
+`fg.yazi` は `ya pkg` 非対応のため手動クローンが必要：
+
+```bash
+# fr.yazi（ファイル内容検索）
+ya pkg install
+
+# fg.yazi（ファイル名検索）※ ya pkg 非対応、手動インストール
+git clone https://github.com/DreamMaoMao/fg.yazi.git ~/.config/yazi/plugins/fg.yazi
+```
 
 ## 必要なツール
 
@@ -226,6 +249,36 @@ chezmoi diff
 
 ## トラブルシューティング
 
+### yazi: キーバインドが発火しない
+
+**原因1: keymap.toml のセクション名が間違っている**
+`[manager]` は古い書き方。現在は `[[mgr.prepend_keymap]]` が正しい。
+
+**原因2: Alt キーの記法が間違っている**
+`<Alt-p>` は無効。正しくは `<A-p>`。
+
+**原因3: Windows Terminal にキーが吸われている**
+`Ctrl+F`（Find）・`Ctrl+Shift+P`（コマンドパレット）などは Windows Terminal が先に捕捉する。
+→ `<A-p>` / `<A-f>` など Alt 系キーを使うと回避できる。
+
+### yazi: `ya pkg add` が認証エラーになる
+
+公開リポジトリでも HTTPS clone が詰まる場合は、リポジトリ名が間違っている可能性が高い。
+`ya pkg add` は**リポジトリ名ではなくパッケージ名**を使う（README に記載されたコマンドを参照）。
+
+```bash
+# 例: リポジトリ名は fg.yazi だがパッケージ名は fr
+ya pkg add lpnh/fr   # ← README に書かれているコマンドが正
+```
+
+### yazi: プラグインが `Failed to load plugin` になる
+
+`ya pkg add` 後に `ya pkg install` を実行していない可能性がある。
+
+```bash
+ya pkg install   # package.toml に書かれた全プラグインをデプロイ
+```
+
 ### sheldonプラグインが壊れた
 
 ```bash
@@ -271,6 +324,11 @@ chezmoi apply --force
     ├── sheldon/
     │   └── plugins.toml         # ~/.config/sheldon/plugins.toml
     ├── starship.toml            # ~/.config/starship.toml
+    ├── yazi/
+    │   ├── init.lua             # プラグイン初期化
+    │   ├── keymap.toml          # キーバインド（Alt+P / Alt+F）
+    │   ├── yazi.toml            # オープナー設定
+    │   └── package.toml         # ya pkg 管理プラグイン一覧
     └── private_secrets/
         └── encrypted_private_env.zsh.age  # 暗号化された秘密情報
 ```

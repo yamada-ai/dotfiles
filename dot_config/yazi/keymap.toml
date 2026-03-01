@@ -1,0 +1,9 @@
+[[mgr.prepend_keymap]]
+on  = "<A-p>"
+run = "plugin fg"
+desc = "Find files by name (fd + fzf)"
+
+[[mgr.prepend_keymap]]
+on  = "<A-f>"
+run = "plugin fr rg"
+desc = "Find files by content (rg + fzf)"

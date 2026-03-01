@@ -1,0 +1,16 @@
+[opener]
+# Enter で開く: bat でフルスクリーン表示 → q で yazi に戻る
+edit = [
+  { run = 'bat --paging=always "$@"', block = true, desc = "View (bat)" },
+]
+
+[open]
+prepend_rules = [
+  # テキスト系は全部 bat で開く
+  { mime = "text/*",                use = "edit" },
+  { mime = "application/json",      use = "edit" },
+  { mime = "application/toml",      use = "edit" },
+  { mime = "application/yaml",      use = "edit" },
+  { mime = "application/javascript",use = "edit" },
+  { mime = "inode/x-empty",         use = "edit" },
+]
