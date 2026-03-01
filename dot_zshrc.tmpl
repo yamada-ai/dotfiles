@@ -1,63 +1,103 @@
-# ----------------------------
-# basic
-# ----------------------------
-# コマンド履歴の管理
-HISTFILE=~/.zsh_history
-export HISTSIZE=1000
-export SAVEHIST=10000
-
-# ----------------------------
-# Added by Zinit's installer
-# ----------------------------
-if [[ ! -f $HOME/.local/share/zinit/zinit.git/zinit.zsh ]]; then
-    print -P "%F{33} %F{220}Installing %F{33}ZDHARMA-CONTINUUM%F{220} Initiative Plugin Manager (%F{33}zdharma-continuum/zinit%F{220})…%f"
-    command mkdir -p "$HOME/.local/share/zinit" && command chmod g-rwX "$HOME/.local/share/zinit"
-    command git clone https://github.com/zdharma-continuum/zinit "$HOME/.local/share/zinit/zinit.git" && \
-        print -P "%F{33} %F{34}Installation successful.%f%b" || \
-        print -P "%F{160} The clone has failed.%f%b"
-fi
-
-source "$HOME/.local/share/zinit/zinit.git/zinit.zsh"
-autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
-
-
-# シンタックスハイライト
-zinit light zsh-users/zsh-syntax-highlighting
-# 入力補完
-zinit light zsh-users/zsh-autosuggestions
-zinit light zsh-users/zsh-completions
-# コマンド履歴を検索
-zinit light zdharma/history-search-multi-word
-
-
-eval "$(starship init zsh)"
-autoload -U +X bashcompinit && bashcompinit
+# ─── PATH ───────────────────────────────────────────────────────────────────
+export PATH="$HOME/.local/bin:$HOME/.fzf/bin:$PATH"
 
 {{- if eq .chezmoi.os "linux" }}
 # Linux (WSL) 専用設定
-complete -o nospace -C {{ .chezmoi.homeDir }}/go/bin/gocomplete go
 export PATH=$PATH:/usr/local/go/bin
+export PATH="$PATH:$HOME/go/bin"
 {{- else if eq .chezmoi.os "darwin" }}
 # macOS 専用設定
 export PATH="/opt/homebrew/bin:$PATH"
 eval "$(/opt/homebrew/bin/brew shellenv)"
 {{- end }}
 
-# asdf
-. $HOME/.asdf/asdf.sh
-# append completions to fpath
-fpath=(${ASDF_DIR}/completions $fpath)
-# initialise completions with ZSH's compinit
-autoload -Uz compinit && compinit
+# ─── asdf (compinit より前に fpath を設定する必要がある) ──────────────────
+if [[ -f "$HOME/.asdf/asdf.sh" ]]; then
+  . "$HOME/.asdf/asdf.sh"
+  fpath=(${ASDF_DIR}/completions $fpath)
+fi
 
-export PATH=$PATH:{{ .chezmoi.homeDir }}/.local/bin
-export PATH="$PATH:$(go env GOPATH)/bin"
+# ─── Sheldon (plugin manager) ───────────────────────────────────────────────
+# compinit より先に実行: zsh-completions を fpath に追加するため
+eval "$(~/.local/bin/sheldon source)"
 
-# 秘密情報の読み込み（存在する場合のみ）
-[[ -r "$HOME/.config/secrets/env.zsh" ]] && source "$HOME/.config/secrets/env.zsh"
+# ─── Completion setup ────────────────────────────────────────────────────────
+autoload -Uz compinit
+# キャッシュが1日以内なら再生成しない（起動高速化）
+if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
+  compinit
+else
+  compinit -C
+fi
+autoload -U +X bashcompinit && bashcompinit
 
-# NVM（存在する場合のみ）
+# ─── fzf keybindings & completion ───────────────────────────────────────────
+[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+
+# ─── fzf global options ─────────────────────────────────────────────────────
+export FZF_DEFAULT_OPTS="
+  --height=40%
+  --layout=reverse
+  --border=rounded
+  --info=inline
+  --bind='ctrl-/:toggle-preview'
+"
+# Ctrl+R: 履歴をプレビュー付きで検索
+export FZF_CTRL_R_OPTS="
+  --preview='echo {}'
+  --preview-window=down:3:wrap
+"
+
+# ─── fzf-tab settings ───────────────────────────────────────────────────────
+# グループ区切りを表示（git subcommand などでグループ分け）
+zstyle ':fzf-tab:*' switch-group '<' '>'
+# git 操作のプレビュー
+zstyle ':fzf-tab:complete:git-(add|diff|restore):*' fzf-preview 'git diff $realpath 2>/dev/null | head -50'
+zstyle ':fzf-tab:complete:git-log:*' fzf-preview 'git log --oneline --color $word 2>/dev/null | head -20'
+zstyle ':fzf-tab:complete:git-checkout:*' fzf-preview 'git log --oneline --color $word 2>/dev/null | head -20'
+# ファイル補完のプレビュー
+zstyle ':fzf-tab:complete:*:*' fzf-preview 'less ${(Q)realpath} 2>/dev/null || echo "$realpath"'
+zstyle ':fzf-tab:complete:*:options' fzf-preview ''
+zstyle ':fzf-tab:complete:*:argument-rest' fzf-preview 'less ${(Q)realpath} 2>/dev/null || echo "$realpath"'
+
+# ─── Zsh completion style ────────────────────────────────────────────────────
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*:git-checkout:*' sort false
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+
+# ─── zsh-autosuggestions ────────────────────────────────────────────────────
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+bindkey '^ ' autosuggest-accept   # Ctrl+Space で全候補確定
+
+# ─── History ────────────────────────────────────────────────────────────────
+HISTFILE=~/.zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt SHARE_HISTORY          # 複数ターミナル間で履歴共有
+setopt HIST_IGNORE_DUPS       # 直前と同じコマンドは保存しない
+setopt HIST_IGNORE_SPACE      # スペースで始まるコマンドは保存しない
+setopt HIST_REDUCE_BLANKS     # 余分なスペースを除去して保存
+setopt EXTENDED_HISTORY       # 実行時刻も記録
+
+# ─── Key bindings ───────────────────────────────────────────────────────────
+bindkey -e                    # Emacs keybindings (Ctrl+A/E etc.)
+bindkey '^[[A' up-line-or-history
+bindkey '^[[B' down-line-or-history
+
+# ─── General options ────────────────────────────────────────────────────────
+setopt AUTO_CD
+setopt CORRECT
+setopt NO_BEEP
+
+{{- if eq .chezmoi.os "linux" }}
+# gocomplete (Linux)
+complete -o nospace -C {{ .chezmoi.homeDir }}/go/bin/gocomplete go
+{{- end }}
+
+# ─── NVM（存在する場合のみ）────────────────────────────────────────────────
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
@@ -71,3 +111,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 # export PATH="$JAVA_HOME/bin:$PATH"
 {{- end }}
+
+# ─── 秘密情報の読み込み ──────────────────────────────────────────────────────
+[[ -r "$HOME/.config/secrets/env.zsh" ]] && source "$HOME/.config/secrets/env.zsh"
+
+# ─── Starship prompt ────────────────────────────────────────────────────────
+eval "$(~/.local/bin/starship init zsh)"

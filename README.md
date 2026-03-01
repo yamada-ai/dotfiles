@@ -9,26 +9,52 @@
 - **シンボリックリンク不要**: chezmoiが自動で適用
 - **バージョン管理**: gitで履歴管理
 
+## Zsh環境
+
+| 役割 | ツール |
+|------|--------|
+| プラグイン管理 | [sheldon](https://sheldon.cli.rs/) |
+| 補完UI | [fzf-tab](https://github.com/Aloxaf/fzf-tab) |
+| 履歴検索 Ctrl+R | [fzf](https://github.com/junegunn/fzf) |
+| 予測サジェスト | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) |
+| 構文ハイライト | [fast-syntax-highlighting](https://github.com/zdharma-continuum/fast-syntax-highlighting) |
+| プロンプト | [starship](https://starship.rs/) |
+
 ## 管理しているファイル
 
 - `.zshrc` - Zsh設定（環境別テンプレート対応）
 - `.zshenv` - Cargo環境変数
 - `.gitconfig` - Git設定
 - `.tool-versions` - asdfバージョン管理
-- `starship.toml` - Starshipプロンプト設定
+- `.config/sheldon/plugins.toml` - sheldonプラグイン定義
+- `.config/starship.toml` - Starshipプロンプト設定
 - `secrets/env.zsh` - 秘密情報（暗号化）
 
 ## 必要なツール
 
 - [chezmoi](https://www.chezmoi.io/) - dotfiles管理ツール
 - [age](https://github.com/FiloSottile/age) - 暗号化ツール
+- [sheldon](https://sheldon.cli.rs/) - Zshプラグインマネージャー（Rust製）
+- [fzf](https://github.com/junegunn/fzf) - あいまい検索
 - [starship](https://starship.rs/) - プロンプト
 - [asdf](https://asdf-vm.com/) - バージョン管理
-- [zinit](https://github.com/zdharma-continuum/zinit) - Zshプラグインマネージャー
 
 ## 新しいマシンでのセットアップ
 
-### 1. chezmoiをインストール
+### 1. 必要パッケージをインストール
+
+**Linux (WSL):**
+```bash
+sudo apt-get update && sudo apt-get install -y git curl build-essential zsh-completions
+chsh -s /usr/bin/zsh
+```
+
+**macOS:**
+```bash
+brew install git curl
+```
+
+### 2. chezmoiをインストール
 
 **Linux (WSL):**
 ```bash
@@ -40,24 +66,21 @@ sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin
 brew install chezmoi
 ```
 
-### 2. dotfilesを取得して適用
+### 3. dotfilesを取得して適用
 
 ```bash
-# GitHubリポジトリから初期化（リポジトリURLは後で設定）
 chezmoi init --apply https://github.com/YOUR_USERNAME/dotfiles.git
 ```
 
-### 3. 秘密情報の復号化
+### 4. 秘密情報の復号化
 
 age鍵ファイルを安全な方法で新しいマシンに転送してから：
 
 ```bash
-# age鍵を配置
 mkdir -p ~/.config/chezmoi
 cp /path/to/key.txt ~/.config/chezmoi/key.txt
 chmod 600 ~/.config/chezmoi/key.txt
 
-# chezmoi設定ファイルを作成
 cat > ~/.config/chezmoi/chezmoi.toml << 'EOF'
 encryption = "age"
 [age]
@@ -65,27 +88,50 @@ encryption = "age"
     recipient = "age15c04sjudmk0juzv33fa5uje3uu8j7wsdflz97sy7mu3s4hdxh4pqnxvm27"
 EOF
 
-# 秘密情報を復号化して適用
 chezmoi apply
 ```
 
-### 4. 依存ツールをインストール
+### 5. 依存ツールをインストール
 
 **Linux (WSL):**
 ```bash
+# sheldon
+curl --proto '=https' --tlsv1.2 -LsSf \
+  https://github.com/rossmacarthur/sheldon/releases/latest/download/sheldon-x86_64-unknown-linux-musl.tar.gz \
+  | tar xz -C /tmp && mv /tmp/sheldon ~/.local/bin/sheldon
+
+# fzf
+git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
+~/.fzf/install --key-bindings --completion --no-update-rc --no-bash --no-fish
+
+# starship
+curl -sS https://starship.rs/install.sh | sh -s -- --bin-dir ~/.local/bin --yes
+
 # age
 sudo apt install age
 
-# starship
-curl -sS https://starship.rs/install.sh | sh
-
-# asdf
+# asdf（必要な場合）
 git clone https://github.com/asdf-vm/asdf.git ~/.asdf --branch v0.14.0
 ```
 
 **macOS:**
 ```bash
-brew install age starship asdf
+brew install sheldon fzf age starship asdf
+$(brew --prefix)/opt/fzf/install --key-bindings --completion --no-update-rc --no-bash --no-fish
+```
+
+### 6. sheldonプラグインをダウンロード
+
+```bash
+sheldon lock
+```
+
+### 7. 動作確認
+
+```bash
+exec zsh
+# git sta<TAB>  → fzfウィンドウで補完候補が出ればOK
+# Ctrl+R        → 履歴をインクリメンタル検索
 ```
 
 ## 日常的な使い方
@@ -103,37 +149,37 @@ chezmoi apply
 ### 変更をコミット
 
 ```bash
-# chezmoi管理ディレクトリに移動
 chezmoi cd
 
-# 通常のgit操作
 git add .
 git commit -m "Update zshrc"
 git push
 
-# 元のディレクトリに戻る
 exit
 ```
 
 ### 他のマシンで最新版を取得
 
 ```bash
-# 更新を取得して適用
 chezmoi update
 ```
 
 ### 差分を確認
 
 ```bash
-# 現在の設定とchezmoi管理下の差分を確認
 chezmoi diff
 ```
 
 ## トラブルシューティング
 
+### sheldonプラグインが壊れた
+
+```bash
+sheldon lock --update   # 全プラグインを最新版に更新
+```
+
 ### age復号化エラー
 
-鍵ファイルが正しく配置されているか確認：
 ```bash
 ls -la ~/.config/chezmoi/key.txt
 # -rw------- であることを確認
@@ -168,6 +214,8 @@ chezmoi apply --force
 ├── dot_gitconfig                # ~/.gitconfig
 ├── dot_tool-versions            # ~/.tool-versions
 └── dot_config/
+    ├── sheldon/
+    │   └── plugins.toml         # ~/.config/sheldon/plugins.toml
     ├── starship.toml            # ~/.config/starship.toml
     └── private_secrets/
         └── encrypted_private_env.zsh.age  # 暗号化された秘密情報
@@ -176,4 +224,6 @@ chezmoi apply --force
 ## リンク
 
 - [chezmoi公式ドキュメント](https://www.chezmoi.io/)
+- [sheldon](https://sheldon.cli.rs/)
+- [fzf](https://github.com/junegunn/fzf)
 - [age暗号化ツール](https://github.com/FiloSottile/age)
