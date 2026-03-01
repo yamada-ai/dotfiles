@@ -115,5 +115,25 @@ export PATH="$JAVA_HOME/bin:$PATH"
 # ─── 秘密情報の読み込み ──────────────────────────────────────────────────────
 [[ -r "$HOME/.config/secrets/env.zsh" ]] && source "$HOME/.config/secrets/env.zsh"
 
+# ─── Aliases ────────────────────────────────────────────────────────────────
+alias ls='eza --icons'
+alias ll='eza --icons -l'
+alias la='eza --icons -la'
+alias lt='eza --icons --tree --level=2'
+alias cat='bat --paging=never'
+
+# yazi: 終了時にカレントディレクトリを引き継ぐ
+function y() {
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+  yazi "$@" --cwd-file="$tmp"
+  if cwd="$(cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+    builtin cd -- "$cwd"
+  fi
+  rm -f -- "$tmp"
+}
+
+# ─── zoxide (スマート cd) ────────────────────────────────────────────────────
+eval "$(zoxide init zsh --cmd cd)"
+
 # ─── Starship prompt ────────────────────────────────────────────────────────
 eval "$(~/.local/bin/starship init zsh)"

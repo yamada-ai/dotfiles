@@ -30,6 +30,18 @@
 - `.config/starship.toml` - Starshipプロンプト設定
 - `secrets/env.zsh` - 秘密情報（暗号化）
 
+## CLI ツール環境
+
+| ツール | 役割 | コマンド |
+|--------|------|---------|
+| [lazygit](https://github.com/jesseduffield/lazygit) | git TUI（staging・conflict解消・branch管理） | `lazygit` |
+| [yazi](https://github.com/sxyazi/yazi) | ファイルマネージャー / ビューワー | **`y`**（終了時に cd 引き継ぎ） |
+| [delta](https://github.com/dandavison/delta) | git diff の表示強化 | `git diff` で自動適用 |
+| [bat](https://github.com/sharkdp/bat) | シンタックスハイライト付き cat | `cat`（エイリアス） |
+| [eza](https://github.com/eza-community/eza) | モダンな ls | `ls` / `ll` / `la` / `lt` |
+| [fd](https://github.com/sharkdp/fd) | 高速ファイル検索 | `fd パターン` |
+| [zoxide](https://github.com/ajeetdsouza/zoxide) | 履歴ベースのスマート cd | `cd`（上書き） |
+
 ## 必要なツール
 
 - [chezmoi](https://www.chezmoi.io/) - dotfiles管理ツール
@@ -95,6 +107,10 @@ chezmoi apply
 
 **Linux (WSL):**
 ```bash
+# apt パッケージ
+sudo apt-get install -y unzip build-essential zsh-completions \
+  ripgrep file imagemagick
+
 # sheldon
 curl --proto '=https' --tlsv1.2 -LsSf \
   https://github.com/rossmacarthur/sheldon/releases/latest/download/sheldon-x86_64-unknown-linux-musl.tar.gz \
@@ -107,6 +123,44 @@ git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf
 # starship
 curl -sS https://starship.rs/install.sh | sh -s -- --bin-dir ~/.local/bin --yes
 
+# lazygit
+LAZYGIT_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep '"tag_name"' | cut -d'"' -f4 | sed 's/v//')
+curl -Lo /tmp/lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_x86_64.tar.gz"
+tar xf /tmp/lazygit.tar.gz -C /tmp lazygit && mv /tmp/lazygit ~/.local/bin/lazygit
+
+# yazi
+YAZI_URL=$(curl -s "https://api.github.com/repos/sxyazi/yazi/releases/latest" | grep "browser_download_url" | grep "x86_64-unknown-linux-musl.zip" | cut -d'"' -f4)
+curl -Lo /tmp/yazi.zip "$YAZI_URL" && unzip -o /tmp/yazi.zip -d /tmp/yazi-extract
+cp /tmp/yazi-extract/yazi-x86_64-unknown-linux-musl/yazi ~/.local/bin/yazi
+cp /tmp/yazi-extract/yazi-x86_64-unknown-linux-musl/ya ~/.local/bin/ya
+chmod +x ~/.local/bin/yazi ~/.local/bin/ya
+
+# delta
+DELTA_URL=$(curl -s "https://api.github.com/repos/dandavison/delta/releases/latest" | grep "browser_download_url" | grep "x86_64-unknown-linux-musl.tar.gz" | cut -d'"' -f4)
+curl -Lo /tmp/delta.tar.gz "$DELTA_URL"
+DELTA_DIR=$(tar tf /tmp/delta.tar.gz | head -1 | cut -d/ -f1)
+tar xf /tmp/delta.tar.gz -C /tmp && cp /tmp/${DELTA_DIR}/delta ~/.local/bin/delta
+
+# bat
+BAT_URL=$(curl -s "https://api.github.com/repos/sharkdp/bat/releases/latest" | grep "browser_download_url" | grep "x86_64-unknown-linux-musl.tar.gz" | cut -d'"' -f4)
+curl -Lo /tmp/bat.tar.gz "$BAT_URL"
+BAT_DIR=$(tar tf /tmp/bat.tar.gz | head -1 | cut -d/ -f1)
+tar xf /tmp/bat.tar.gz -C /tmp && cp /tmp/${BAT_DIR}/bat ~/.local/bin/bat
+
+# eza
+EZA_URL=$(curl -s "https://api.github.com/repos/eza-community/eza/releases/latest" | grep "browser_download_url" | grep "eza_x86_64-unknown-linux-musl.tar.gz\"" | cut -d'"' -f4)
+curl -Lo /tmp/eza.tar.gz "$EZA_URL"
+tar xf /tmp/eza.tar.gz -C /tmp --strip-components=1 && cp /tmp/eza ~/.local/bin/eza
+
+# fd
+FD_URL=$(curl -s "https://api.github.com/repos/sharkdp/fd/releases/latest" | grep "browser_download_url" | grep "x86_64-unknown-linux-musl.tar.gz" | cut -d'"' -f4)
+curl -Lo /tmp/fd.tar.gz "$FD_URL"
+FD_DIR=$(tar tf /tmp/fd.tar.gz | head -1 | cut -d/ -f1)
+tar xf /tmp/fd.tar.gz -C /tmp && cp /tmp/${FD_DIR}/fd ~/.local/bin/fd
+
+# zoxide
+curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh
+
 # age
 sudo apt install age
 
@@ -116,7 +170,7 @@ git clone https://github.com/asdf-vm/asdf.git ~/.asdf --branch v0.14.0
 
 **macOS:**
 ```bash
-brew install sheldon fzf age starship asdf
+brew install sheldon fzf age starship lazygit yazi delta bat eza fd zoxide asdf
 $(brew --prefix)/opt/fzf/install --key-bindings --completion --no-update-rc --no-bash --no-fish
 ```
 
