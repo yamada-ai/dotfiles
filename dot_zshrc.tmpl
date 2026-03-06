@@ -97,10 +97,8 @@ setopt NO_BEEP
 complete -o nospace -C {{ .chezmoi.homeDir }}/go/bin/gocomplete go
 {{- end }}
 
-# ─── NVM（存在する場合のみ）────────────────────────────────────────────────
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+# ─── fnm (Node.js version manager) ─────────────────────────────────────────
+eval "$(fnm env --use-on-cd --shell zsh)"
 
 {{- if eq .chezmoi.os "linux" }}
 # JAVA_HOME (Linux)
@@ -116,6 +114,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 [[ -r "$HOME/.config/secrets/env.zsh" ]] && source "$HOME/.config/secrets/env.zsh"
 
 # ─── Aliases ────────────────────────────────────────────────────────────────
+alias node='nocorrect node'
+alias npm='nocorrect npm'
+alias npx='nocorrect npx'
 alias ls='eza --icons'
 alias ll='eza --icons -l'
 alias la='eza --icons -la'
